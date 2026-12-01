@@ -89,6 +89,25 @@ svg.hl .cell{opacity:.35} svg.hl .cell.on{opacity:1}
 .go button{width:100%;font:inherit;font-weight:700;font-size:15px;padding:13px;border-radius:9px;border:0;background:var(--ink);color:var(--panel);cursor:pointer}
 .go button:disabled{opacity:.35;cursor:default}
 .go .status{font-size:12px;color:var(--muted);min-height:18px;margin-top:6px;text-align:center}
+/* 단면 프린터(수동 양면) */
+.sec{font:inherit;font-size:13px;padding:7px 12px;border-radius:7px;border:1px solid var(--ink);background:none;color:var(--ink);cursor:pointer}
+.sec.wide{width:100%;margin-top:10px}
+.prof{font-size:12.5px;border-radius:7px;padding:7px 10px;margin-top:10px;background:var(--panel-2)}
+.prof.todo{background:var(--warn-bg);color:var(--warn)}
+#dls{display:flex;gap:8px;margin-top:8px}
+#dls:empty{display:none}
+#dls button{flex:1;font:inherit;font-size:13px;font-weight:700;padding:9px;border-radius:8px;border:1px solid var(--ink);background:var(--paper);color:#1A1E1C;cursor:pointer}
+dialog{max-width:min(560px,calc(100vw - 32px));width:100%;border:0;border-radius:12px;padding:22px 22px 18px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 4px;font-size:18px}
+dialog ol{padding-left:20px;margin:12px 0}
+dialog ol li{margin:8px 0}
+dialog .ans{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+dialog .act{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+dialog .act .primary{font:inherit;font-weight:700;padding:8px 16px;border-radius:7px;border:0;background:var(--ink);color:var(--panel);cursor:pointer}
+#tdMsg{font-size:13px;margin-top:10px;min-height:1em}
+#tdMsg:empty{display:none}
+#tdMsg{background:var(--panel-2);border-radius:7px;padding:8px 10px}
 @media (max-width:820px){
   body{grid-template-columns:minmax(0,1fr)}
   html,body{height:auto}
@@ -169,15 +188,36 @@ svg.hl .cell{opacity:.35} svg.hl .cell.on{opacity:1}
   </fieldset>
 
   <fieldset>
-    <legend>양면</legend>
-    <div class="row">
-      <label>프린터 설정</label>
-      <div class="seg" role="radiogroup" aria-label="양면 넘김">
-        <input type="radio" name="duplex" id="d-long" value="long" checked><label for="d-long">긴 쪽 넘김</label>
-        <input type="radio" name="duplex" id="d-short" value="short"><label for="d-short">짧은 쪽 넘김</label>
-      </div>
+    <legend>프린터</legend>
+    <div class="seg" role="radiogroup" aria-label="프린터 종류">
+      <input type="radio" name="pmode" id="pm-auto" value="auto" checked><label for="pm-auto">양면 되는 프린터</label>
+      <input type="radio" name="pmode" id="pm-manual" value="manual"><label for="pm-manual">단면만 돼</label>
     </div>
-    <label class="check"><input type="checkbox" id="rot180"> 뒷면 180° 뒤집기 <span class="unit">(테스트 인쇄에서 뒷면이 거꾸로 나오면)</span></label>
+    <div id="autoBox">
+      <div class="row">
+        <label>넘김</label>
+        <div class="seg" role="radiogroup" aria-label="양면 넘김">
+          <input type="radio" name="duplex" id="d-long" value="long" checked><label for="d-long">긴 쪽 넘김</label>
+          <input type="radio" name="duplex" id="d-short" value="short"><label for="d-short">짧은 쪽 넘김</label>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="rot180"> 뒷면 180° 뒤집기 <span class="unit">(테스트 인쇄에서 뒷면이 거꾸로 나오면)</span></label>
+    </div>
+    <div id="manualBox" class="hidden">
+      <p class="hint">앞면 파일 → 종이 다시 넣기 → 뒷면 파일, 두 번에 나눠 찍어. 아래 설정은 이 브라우저에 저장돼.</p>
+      <div class="prof" id="profState"></div>
+      <div class="row">
+        <label class="lbl">넣는 면</label>
+        <div class="seg" role="radiogroup" aria-label="종이를 다시 넣을 때 인쇄면 방향">
+          <input type="radio" name="face" id="f-up" value="up" checked><label for="f-up">인쇄면 위로</label>
+          <input type="radio" name="face" id="f-down" value="down"><label for="f-down">인쇄면 아래로</label>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" id="mRev"> 뒷면 파일을 역순으로</label>
+      <label class="check"><input type="checkbox" id="mRot"> 뒷면 180° 뒤집기 <span class="unit" id="mRotO">(세로 배치)</span></label>
+      <label class="check"><input type="checkbox" id="feedMark" checked> 앞면 모서리에 넣는 방향 표시 <span class="unit">(▲IN)</span></label>
+      <button type="button" class="sec wide" id="testOpen">프린터 테스트 (종이 2장)</button>
+    </div>
     <label class="check"><input type="checkbox" id="blankFront"> 첫 쪽 앞에 빈 쪽 넣기 <span class="unit">(1쪽을 뒷면에서 시작)</span></label>
   </fieldset>
 
@@ -187,18 +227,10 @@ svg.hl .cell{opacity:.35} svg.hl .cell.on{opacity:1}
     <label class="check"><input type="checkbox" id="labels" checked> 여백에 장 번호 (SHEET 1/4 FRONT)</label>
   </fieldset>
 
-  <fieldset>
-    <legend>파일</legend>
-    <div class="seg" role="radiogroup" aria-label="출력 방식">
-      <input type="radio" name="out" id="out-d" value="duplex" checked><label for="out-d">양면 PDF 하나</label>
-      <input type="radio" name="out" id="out-s" value="split"><label for="out-s">앞·뒷면 따로</label>
-    </div>
-    <label class="check hidden" id="revWrap"><input type="checkbox" id="reverse"> 뒷면 파일을 역순으로 <span class="unit">(수동 양면에서 종이를 다시 넣을 때)</span></label>
-  </fieldset>
-
   <div class="go">
     <button type="button" id="make" disabled>PDF 만들기</button>
     <div class="status" id="status" aria-live="polite"></div>
+    <div id="dls"></div>
   </div>
 </aside>
 
@@ -230,6 +262,25 @@ svg.hl .cell{opacity:.35} svg.hl .cell.on{opacity:1}
     </div>
   </div>
 </main>
+
+<dialog id="testDlg" aria-labelledby="tdTitle">
+  <h2 id="tdTitle">프린터 맞추기</h2>
+  <p class="hint" style="margin:0">처음 한 번만 하면 돼. 종이 2장이면 끝나. 기준: <b id="tdPaper"></b></p>
+  <ol>
+    <li><button type="button" class="sec" id="tdFront">앞면 테스트 받기</button> → 실제 크기(100%)로 인쇄. 2장 나와.</li>
+    <li>나온 2장을 순서 섞지 말고 그대로 집어서, <b id="tdFace"></b> 가게, <b>▲IN 표시가 있는 가장자리가 프린터 안으로 먼저</b> 들어가게 용지함에 넣어.</li>
+    <li><button type="button" class="sec" id="tdBack">뒷면 테스트 받기</button> → 인쇄.</li>
+    <li>"1 FRONT" 종이를 <b>긴 쪽을 축으로</b> 뒤집어 봐 <span class="unit">(<span id="tdHow"></span>)</span>. 해당하는 걸 골라.</li>
+  </ol>
+  <div class="ans">
+    <label class="check"><input type="checkbox" id="aSame"> 뒷면이 빈 면이 아니라 앞면 위에 겹쳐 찍혔어</label>
+    <label class="check"><input type="checkbox" id="aRot"> BACK 글씨가 위아래 거꾸로야</label>
+    <label class="check"><input type="checkbox" id="aSwap"> 1 FRONT 뒤에 2 BACK이 찍혔어 <span class="unit">(짝이 바뀜)</span></label>
+    <p class="hint">다 괜찮으면 아무것도 안 고르고 저장. 빛에 비춰 앞뒤 십자 표시가 얼마나 겹치는지 보면 어긋남 정도도 알 수 있어.</p>
+  </div>
+  <div id="tdMsg" aria-live="polite"></div>
+  <div class="act"><button type="button" class="sec" id="tdClose">닫기</button><button type="button" class="primary" id="tdSave">결과 저장</button></div>
+</dialog>
 
 <script>/* pdf-lib 1.17.1 (MIT) — https://github.com/Hopding/pdf-lib */
 !function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
@@ -358,7 +409,8 @@ svg.hl .cell{opacity:.35} svg.hl .cell.on{opacity:1}
     const leaves = Math.ceil((nPages + off) / 2);
     const S = Math.max(1, Math.ceil(leaves / K));
     const axis = flipAxis(lay, o.duplex);
-    const extra = o.backRotate180 ? 180 : 0;
+    const r180 = o.backRotate180;
+    const extra = (r180 && typeof r180 === 'object' ? r180[lay.H >= lay.W ? 'p' : 'l'] : r180) ? 180 : 0;
     const srcIdx = (seq) => { const i = seq - off; return (i >= 0 && i < nPages) ? i : null; };
     const sheets = [];
     for (let s = 0; s < S; s++) {
@@ -434,6 +486,73 @@ svg.hl .cell{opacity:.35} svg.hl .cell.on{opacity:1}
     page.drawText(text, { x: r.x + r.w / 2 - w / 2, y: lay.y0 - off - size, size, font, color: PDFLib.rgb(0.35, 0.35, 0.35) });
   }
 
+  /* 수동 양면용 넣는 방향 표시: 왼쪽 위 모서리(재단선 없는 자리)에 ▲IN.
+     세로 용지면 위쪽 가장자리, 가로 용지면 왼쪽 가장자리를 가리킴 = 늘 짧은 쪽 */
+  function feedMarkFits(lay) { return lay.x0 >= 7 * MM && lay.y0 >= 7 * MM; }
+  function drawFeedMark(page, font, lay) {
+    if (!feedMarkFits(lay)) return false;
+    const P = PDFLib;
+    const portrait = lay.H >= lay.W;
+    const cx = Math.min(lay.x0 / 2, 8 * MM), cy = lay.H - Math.min(lay.y0 / 2, 8 * MM);
+    const a = 1.8 * MM;
+    const pts = portrait ? [[cx - a, cy - a * .8], [cx + a, cy - a * .8], [cx, cy + a]]
+      : [[cx + a * .8, cy - a], [cx + a * .8, cy + a], [cx - a, cy]];
+    page.pushOperators(P.pushGraphicsState(), P.setFillingRgbColor(0, 0, 0),
+      P.moveTo(...pts[0]), P.lineTo(...pts[1]), P.lineTo(...pts[2]), P.closePath(), P.fill(), P.popGraphicsState());
+    const size = 6, w = font.widthOfTextAtSize('IN', size);
+    if (portrait) page.drawText('IN', { x: cx + a + 1, y: cy - size * .45, size, font, color: P.rgb(0, 0, 0) });
+    else page.drawText('IN', { x: cx - w / 2, y: cy - a - size - 1, size, font, color: P.rgb(0, 0, 0) });
+    return true;
+  }
+
+  /* 프린터 테스트 2장: t = {paperW, paperH, orient, reverse, rot} */
+  async function makeTest(t) {
+    const P = PDFLib;
+    const lo = Math.min(t.paperW, t.paperH) * MM, hi = Math.max(t.paperW, t.paperH) * MM;
+    const W = t.orient === 'landscape' ? hi : lo, H = t.orient === 'landscape' ? lo : hi;
+    const lay = { W, H, x0: 16 * MM, y0: 16 * MM };
+    const axis = flipAxis(lay, 'long');
+    const extra = t.rot ? 180 : 0;
+    const phiB = norm((axis === 'v' ? 0 : 180) + extra);
+    const mn = Math.min(W, H);
+    const k = 0.4;  // 글자 높이 대략 비율
+    const face = (page, font, n, word, phi) => {
+      page.pushOperators(P.pushGraphicsState());
+      if (phi === 180) page.pushOperators(P.concatTransformationMatrix(-1, 0, 0, -1, W, H));
+      const big = mn * 0.42, sw = font.widthOfTextAtSize(String(n), big);
+      const by = H / 2 - big * k;
+      page.drawText(String(n), { x: W / 2 - sw / 2, y: by, size: big, font, color: P.rgb(0.1, 0.1, 0.1) });
+      const ws = mn * 0.09, ww = font.widthOfTextAtSize(word, ws);
+      page.drawText(word, { x: W / 2 - ww / 2, y: by - ws * 1.5, size: ws, font, color: P.rgb(0.1, 0.1, 0.1) });
+      const ty = H / 2 + big * 0.55, a = mn * 0.035;  // 위쪽 화살표
+      page.pushOperators(P.setFillingRgbColor(0.1, 0.1, 0.1), P.moveTo(W / 2 - a, ty), P.lineTo(W / 2 + a, ty),
+        P.lineTo(W / 2, ty + a * 1.4), P.closePath(), P.fill());
+      const lab = `TEST SHEET ${n}/2  ${word}`, ls = 8, lw = font.widthOfTextAtSize(lab, ls);
+      page.drawText(lab, { x: W / 2 - lw / 2, y: 10 * MM, size: ls, font, color: P.rgb(0.35, 0.35, 0.35) });
+      page.pushOperators(P.popGraphicsState());
+    };
+    const cross = (page, x, y) => {
+      const L = 9 * MM, opt = { thickness: 0.5, color: P.rgb(0, 0, 0) };
+      page.drawLine({ start: { x: x - L, y }, end: { x: x + L, y }, ...opt });
+      page.drawLine({ start: { x, y: y - L }, end: { x, y: y + L }, ...opt });
+      page.drawCircle({ x, y, size: 4 * MM, borderWidth: 0.5, borderColor: P.rgb(0, 0, 0) });
+    };
+    const ax = W * 0.27, ay = H * 0.72;
+    let [bx, by] = axis === 'v' ? [W - ax, ay] : [ax, H - ay];
+    if (extra) [bx, by] = [W - bx, H - by];
+
+    const mk = async () => { const d = await P.PDFDocument.create(); d.setProducer('모아찍기'); return d; };
+    const front = await mk(), back = await mk();
+    const fF = await front.embedFont(P.StandardFonts.HelveticaBold), fB = await back.embedFont(P.StandardFonts.HelveticaBold);
+    for (const n of [1, 2]) {
+      const pg = front.addPage([W, H]); face(pg, fF, n, 'FRONT', 0); cross(pg, ax, ay); drawFeedMark(pg, fF, lay);
+    }
+    for (const n of (t.reverse ? [2, 1] : [1, 2])) {
+      const pg = back.addPage([W, H]); face(pg, fB, n, 'BACK', phiB); cross(pg, bx, by);
+    }
+    return { front: await front.save(), back: await back.save() };
+  }
+
   /* 메인: 원본 PDF bytes → 결과 PDF bytes */
   async function impose(srcBytes, o) {
     const src = await PDFLib.PDFDocument.load(srcBytes, { ignoreEncryption: true });
@@ -465,6 +584,7 @@ svg.hl .cell{opacity:.35} svg.hl .cell.on{opacity:1}
         placePage(f, embF[it.page], geoms[it.page], cellRect(lay, it.r, it.c), it.phi, lay.s, pad);
       if (o.marks) drawMarks(f, lay);
       if (o.labels) drawLabel(f, fontF, lay, `SHEET ${si + 1}/${plan.S}  FRONT`, 0);
+      if (o.feedMark) drawFeedMark(f, fontF, lay);
     };
     const drawBack = (sh, si) => {
       const b = backs.addPage([lay.W, lay.H]);
@@ -495,7 +615,7 @@ svg.hl .cell{opacity:.35} svg.hl .cell.on{opacity:1}
     return { n: pages.length, ref: g[0].upright, bleed: g[0].detectedBleed, mixed };
   }
 
-  return { MM, computeLayout, buildPlan, cellRect, flipAxis, impose, inspect };
+  return { MM, computeLayout, buildPlan, cellRect, flipAxis, impose, inspect, makeTest, feedMarkFits };
 });
 
 </script>
@@ -505,6 +625,37 @@ const $ = id => document.getElementById(id);
 const MM = Impose.MM;
 let bytes = null, fileName = '', info = null, sheetIdx = 0, lastPlan = null;
 
+/* ---------- 프린터 설정 (이 브라우저에 저장) ---------- */
+const PKEY = 'moazziki.printer.v1';
+let prof = { mode: 'auto', face: 'up', reverse: false, rot: { p: false, l: false }, tested: { p: null, l: null }, feedMark: true };
+try {
+  const sv = JSON.parse(localStorage.getItem(PKEY) || 'null');
+  if (sv) prof = { ...prof, ...sv, rot: { ...prof.rot, ...(sv.rot || {}) }, tested: { ...prof.tested, ...(sv.tested || {}) } };
+} catch (e) {}
+function saveProf(){ try { localStorage.setItem(PKEY, JSON.stringify(prof)); } catch (e) {} }
+let curO = 'p';  // 지금 배치의 용지 방향 (p 세로 / l 가로)
+const oName = k => k === 'l' ? '가로' : '세로';
+const faceText = () => prof.face === 'down' ? '인쇄면이 아래로' : '인쇄면이 위로';
+function profToUI(){
+  $(prof.mode === 'manual' ? 'pm-manual' : 'pm-auto').checked = true;
+  $(prof.face === 'down' ? 'f-down' : 'f-up').checked = true;
+  $('mRev').checked = prof.reverse; $('feedMark').checked = prof.feedMark;
+  $('mRot').checked = !!prof.rot[curO]; $('mRotO').textContent = `(${oName(curO)} 배치)`;
+  const st = $('profState'), t = prof.tested[curO], other = prof.tested[curO === 'p' ? 'l' : 'p'];
+  st.classList.toggle('todo', !t);
+  st.textContent = t ? `✓ ${oName(curO)} 배치 테스트 끝 (${t})`
+    : other ? `${oName(curO === 'p' ? 'l' : 'p')} 배치는 맞춰 뒀어. ${oName(curO)} 배치는 뒷면 방향만 한 번 더 확인해 봐.`
+    : '아직 테스트 전이야. 처음 한 번은 아래 테스트부터 해 봐.';
+}
+function uiToProf(){
+  prof.mode = $('pm-manual').checked ? 'manual' : 'auto';
+  prof.face = $('f-down').checked ? 'down' : 'up';
+  prof.reverse = $('mRev').checked; prof.feedMark = $('feedMark').checked;
+  prof.rot[curO] = $('mRot').checked;
+  saveProf();
+}
+const isManual = () => $('pm-manual').checked;
+
 /* ---------- 설정 읽기 ---------- */
 function opts(){
   const paper = $('paper').value;
@@ -512,7 +663,7 @@ function opts(){
   if (paper === 'custom') { pw = +$('pw').value; ph = +$('ph').value; }
   else [pw, ph] = paper.split('x').map(Number);
   const scaleSel = document.querySelector('input[name=scale]:checked').value;
-  const manual = $('manual').checked;
+  const manual = $('manual').checked, mp = isManual();
   const cols = Math.max(1, +$('cols').value | 0), rows = Math.max(1, +$('rows').value | 0);
   return {
     paperW: pw, paperH: ph,
@@ -524,10 +675,10 @@ function opts(){
     margin: Math.max(0, +$('margin').value || 0), gap: Math.max(0, +$('gap').value || 0),
     allowRotate: $('allowRotate').checked,
     bleedMM: $('bleedAuto').checked ? null : Math.max(0, +$('bleed').value || 0),
-    duplex: document.querySelector('input[name=duplex]:checked').value,
-    backRotate180: $('rot180').checked, blankFront: $('blankFront').checked ? 1 : 0,
+    duplex: mp ? 'long' : document.querySelector('input[name=duplex]:checked').value,
+    backRotate180: mp ? { ...prof.rot } : $('rot180').checked, blankFront: $('blankFront').checked ? 1 : 0,
     marks: $('marks').checked, marksBack: false, labels: $('labels').checked,
-    output: document.querySelector('input[name=out]:checked').value, reverseBacks: $('reverse').checked,
+    output: mp ? 'split' : 'duplex', reverseBacks: mp && prof.reverse, feedMark: mp && prof.feedMark, manualPrint: mp,
   };
 }
 
@@ -628,6 +779,8 @@ function render(){
   const addWarn = t => { const d = document.createElement('div'); d.className = 'warn'; d.textContent = t; warns.appendChild(d); };
   if (lay.error) { addWarn(lay.error); $('make').disabled = true; $('svgF').innerHTML = $('svgB').innerHTML = ''; return; }
   $('make').disabled = false;
+  const o2 = lay.H >= lay.W ? 'p' : 'l';
+  if (o2 !== curO) { curO = o2; profToUI(); }
   lay.warnings.forEach(addWarn);
   if (info.mixed) addWarn('쪽마다 크기가 달라. 첫 쪽 크기를 기준으로 칸을 만들고, 다른 쪽은 같은 배율로 칸 가운데에 놓여.');
   const plan = Impose.buildPlan(info.n, lay, o); lastPlan = plan;
@@ -650,9 +803,19 @@ function render(){
   const pn = $('printNotes'); pn.innerHTML = '';
   const li = (ul, html) => { const l = document.createElement('li'); l.innerHTML = html; ul.appendChild(l); };
   li(pn, '배율은 <b>실제 크기(100%)</b>로. "페이지에 맞춤"을 켜면 앞뒤가 어긋나.');
-  if (o.output === 'duplex') li(pn, `양면 인쇄, <b>${o.duplex === 'long' ? '긴 쪽' : '짧은 쪽'} 넘김</b>으로.`);
-  else li(pn, '앞면 파일을 먼저 찍고, 종이를 뒤집어 넣은 뒤 뒷면 파일을 찍어.');
-  li(pn, '처음엔 1장만 테스트로 찍어 봐. 뒷면의 장 번호가 앞면 장 번호 바로 뒤에 바로 서 있으면 맞은 거야. 거꾸로면 "뒷면 180° 뒤집기"를 켜.');
+  if (!o.manualPrint) {
+    li(pn, `양면 인쇄, <b>${o.duplex === 'long' ? '긴 쪽' : '짧은 쪽'} 넘김</b>으로.`);
+    li(pn, '처음엔 1장만 테스트로 찍어 봐. 뒷면의 장 번호가 앞면 장 번호 바로 뒤에 바로 서 있으면 맞은 거야. 거꾸로면 "뒷면 180° 뒤집기"를 켜.');
+  } else {
+    if (!prof.tested[curO]) li(pn, '<b>아직 프린터 테스트 전이야.</b> 왼쪽 "프린터 테스트"로 종이 2장만 먼저 맞춰 봐.');
+    const mark = Impose.feedMarkFits(lay) && o.feedMark;
+    const edge = mark ? '▲IN 표시가 있는 가장자리' : `앞면의 ${curO === 'p' ? '위쪽' : '왼쪽'} 가장자리`;
+    li(pn, `① <b>앞면 파일</b>(${plan.S}쪽)을 인쇄.`);
+    li(pn, `② 나온 더미를 순서 섞지 말고 그대로, <b>${faceText()}</b> 가게, <b>${edge}가 프린터 안으로 먼저</b> 들어가게 용지함에 넣어.`);
+    li(pn, `③ <b>뒷면 파일</b>(${plan.S}쪽)을 인쇄.${plan.sheets.some(sh => sh.back.every(it => it.page === null)) ? ' 빈 뒷면도 순서 맞추려고 들어 있으니 지우지 마.' : ''}`);
+    if (plan.S > 1) li(pn, `중간에 종이가 걸리면 앞면의 SHEET 번호를 봐. SHEET n의 뒷면은 뒷면 파일 ${prof.reverse ? `<b>${plan.S + 1}−n</b>쪽` : '<b>n</b>쪽'}이야. 그 쪽부터 다시 찍으면 돼.`);
+    if (plan.S > 1 && !o.labels) li(pn, '"여백에 장 번호"를 켜 두면 걸렸을 때 어디부터 다시 찍을지 바로 보여.');
+  }
 
   const sn = $('stackNotes'); sn.innerHTML = '';
   li(sn, `종이 ${plan.S}장을 앞면이 위로, 1장째가 맨 위에 오게 가지런히 쌓아.`);
@@ -671,9 +834,13 @@ function syncVisibility(){
   $('autoGrid').classList.toggle('hidden', manual); $('manualGrid').classList.toggle('hidden', !manual);
   $('pctWrap').classList.toggle('hidden', !$('s-pct').checked);
   $('bleedWrap').classList.toggle('hidden', $('bleedAuto').checked);
-  $('revWrap').classList.toggle('hidden', !$('out-s').checked);
+  $('autoBox').classList.toggle('hidden', isManual()); $('manualBox').classList.toggle('hidden', !isManual());
+  $('make').textContent = isManual() ? 'PDF 만들기 (앞면·뒷면 2개)' : 'PDF 만들기';
+  if (!info) { curO = document.querySelector('input[name=orient]:checked').value === 'landscape' ? 'l' : 'p'; profToUI(); }
 }
 document.querySelector('aside').addEventListener('input', async e => {
+  if (['pm-auto', 'pm-manual', 'f-up', 'f-down', 'mRev', 'mRot', 'feedMark'].includes(e.target.id)) { uiToProf(); profToUI(); }
+  $('dls').replaceChildren();
   syncVisibility();
   if (e.target.id === 'bleedAuto' || e.target.id === 'bleed') await refreshInfo();
   render();
@@ -696,13 +863,58 @@ $('make').addEventListener('click', async () => {
     const res = await Impose.impose(bytes, o);
     const tag = `${res.layout.cols}x${res.layout.rows}`;
     if (o.output === 'split') {
-      download(res.main, `${fileName}_${tag}_앞면.pdf`);
-      setTimeout(() => download(res.back, `${fileName}_${tag}_뒷면.pdf`), 400);
-      status('앞면·뒷면 파일 2개를 받았어.');
+      // 브라우저가 연속 다운로드를 막을 수 있어서, 찍는 순서대로 버튼 두 개로 받게 함
+      const mkBtn = (label, data, name) => { const b = document.createElement('button'); b.type = 'button';
+        b.textContent = label; b.addEventListener('click', () => download(data, name)); return b; };
+      $('dls').replaceChildren(mkBtn('① 앞면 받기', res.main, `${fileName}_${tag}_1_앞면.pdf`),
+        mkBtn('② 뒷면 받기', res.back, `${fileName}_${tag}_2_뒷면.pdf`));
+      status(`종이 ${res.plan.S}장 분량. 앞면 찍고, 종이 다시 넣고, 뒷면 찍기.`);
     } else { download(res.main, `${fileName}_${tag}_양면.pdf`); status(`종이 ${res.plan.S}장 분량, 양면 ${res.plan.S * 2}쪽 PDF를 받았어.`); }
   } catch (e) { console.error(e); status('만들다 멈췄어: ' + e.message); }
   btn.disabled = false;
 });
+/* ---------- 프린터 테스트 ---------- */
+const dlg = $('testDlg');
+let testO = 'p';
+const testParams = () => { const o = opts(); return { paperW: o.paperW, paperH: o.paperH,
+  orient: testO === 'l' ? 'landscape' : 'portrait', reverse: prof.reverse, rot: !!prof.rot[testO] }; };
+function fillDlg(){
+  $('tdPaper').textContent = `${paperName(opts())} ${oName(testO)}`;
+  $('tdFace').textContent = faceText();
+  $('tdHow').textContent = testO === 'p' ? '책장 넘기듯 좌우로' : '달력 넘기듯 위아래로';
+}
+$('testOpen').addEventListener('click', () => {
+  testO = curO; ['aSame', 'aRot', 'aSwap'].forEach(id => $(id).checked = false);
+  $('tdMsg').textContent = ''; fillDlg();
+  if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+});
+const getTest = async side => {
+  try { const r = await Impose.makeTest(testParams());
+    download(side === 'F' ? r.front : r.back, `프린터테스트_${side === 'F' ? '1_앞면' : '2_뒷면'}.pdf`);
+  } catch (e) { console.error(e); $('tdMsg').textContent = '테스트 파일을 못 만들었어: ' + e.message; }
+};
+$('tdFront').addEventListener('click', () => getTest('F'));
+$('tdBack').addEventListener('click', () => getTest('B'));
+$('tdClose').addEventListener('click', () => dlg.close ? dlg.close() : dlg.removeAttribute('open'));
+$('tdSave').addEventListener('click', () => {
+  const msg = $('tdMsg');
+  if ($('aSame').checked) {
+    prof.face = prof.face === 'up' ? 'down' : 'up'; saveProf(); profToUI(); fillDlg();
+    $('aSame').checked = false;
+    msg.textContent = `넣는 면을 "${faceText()}"로 바꿨어. 새 종이 2장으로 1번부터 한 번 더 해 봐 (앞면 파일은 그대로 써도 돼).`;
+    if (bytes) render(); return;
+  }
+  const fixes = [];
+  if ($('aRot').checked) { prof.rot[testO] = !prof.rot[testO]; fixes.push('뒷면 180°'); }
+  if ($('aSwap').checked) { prof.reverse = !prof.reverse; fixes.push('뒷면 역순'); }
+  const d = new Date(); prof.tested[testO] = `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+  saveProf(); profToUI(); if (bytes) render();
+  ['aRot', 'aSwap'].forEach(id => $(id).checked = false);
+  msg.textContent = fixes.length ? `${fixes.join(', ')}을(를) 고쳐서 저장했어. 확실히 하려면 뒷면 테스트만 한 번 더 찍어 봐.`
+    : '저장했어. 이제 이 프린터로는 그대로 찍으면 돼.';
+});
+
+profToUI();
 syncVisibility();
 })();
 </script>
